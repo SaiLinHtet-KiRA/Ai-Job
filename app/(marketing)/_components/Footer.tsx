@@ -114,7 +114,15 @@ export default function Footer() {
           </div>
         </div>
         <div className="mt-10 border-t border-white/5 pt-8 text-center">
-          <p className="text-[13px] text-[#8898aa]">
+          <div className="flex items-center justify-center gap-6">
+            <Link href="/terms" className="text-[13px] text-[#8898aa] transition-colors hover:text-white">
+              Terms &amp; Conditions
+            </Link>
+            <Link href="/privacy" className="text-[13px] text-[#8898aa] transition-colors hover:text-white">
+              Privacy
+            </Link>
+          </div>
+          <p className="mt-4 text-[13px] text-[#8898aa]">
             © 2026 easy2apply. All rights reserved.
           </p>
         </div>

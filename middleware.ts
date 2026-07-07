@@ -31,7 +31,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  const protectedPaths = ["/dashboard", "/jobs", "/roadmap", "/applications", "/profile", "/cv-check"];
+  const protectedPaths = ["/dashboard", "/applications", "/profile"];
   const isProtected = protectedPaths.some((p) => pathname.startsWith(p));
 
   if (isProtected && !token) {
@@ -81,8 +81,6 @@ export const config = {
     "/admin/:path*",
     "/api/admin/:path*",
     "/dashboard/:path*",
-    "/jobs/:path*",
-    "/roadmap/:path*",
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

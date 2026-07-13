@@ -56,9 +56,11 @@ export default function TopNav() {
             <Link href="/roadmap" className={navLinkClass("/roadmap")}>
               Courses
             </Link>
-            <Link href="/cv-check" className={navLinkClass("/cv-check")}>
-              CV Score
-            </Link>
+            {session?.user?.role !== "employee" && session?.user?.role !== "instructor" && (
+              <Link href="/cv-check" className={navLinkClass("/cv-check")}>
+                CV Score
+              </Link>
+            )}
             <Link href="/applications" className={navLinkClass("/applications")}>
               Applications
             </Link>

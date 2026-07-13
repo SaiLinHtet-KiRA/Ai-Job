@@ -36,6 +36,7 @@ async function getUser() {
   return {
     id: profile.user_id,
     email: profile.email,
+    role: profile.role ?? "user",
     status: profile.status,
     suitable_title: profile.suitable_title ?? [],
   };
@@ -121,6 +122,14 @@ export default async function DashboardPage() {
 
   if (!user) {
     redirect("/login");
+  }
+
+  if (user.role === "employee") {
+    redirect("/dashboard/employer");
+  }
+
+  if (user.role === "instructor") {
+    redirect("/dashboard/instructor");
   }
 
   const userHasCV = await hasCV(user.id);

@@ -150,6 +150,41 @@
       "routePath": "/apply"
     },
     {
+      "code": "missing-path-params-type",
+      "severity": "warning",
+      "message": "Route /employer/applications/{id} contains path parameters id but no @pathParams type is defined.",
+      "filePath": "app\\api\\employer\\applications\\[id]\\route.ts",
+      "routePath": "/employer/applications/{id}"
+    },
+    {
+      "code": "missing-path-params-type",
+      "severity": "warning",
+      "message": "Route /employer/jobs/{id} contains path parameters id but no @pathParams type is defined.",
+      "filePath": "app\\api\\employer\\jobs\\[id]\\route.ts",
+      "routePath": "/employer/jobs/{id}"
+    },
+    {
+      "code": "missing-path-params-type",
+      "severity": "warning",
+      "message": "Route /employer/jobs/{id} contains path parameters id but no @pathParams type is defined.",
+      "filePath": "app\\api\\employer\\jobs\\[id]\\route.ts",
+      "routePath": "/employer/jobs/{id}"
+    },
+    {
+      "code": "missing-path-params-type",
+      "severity": "warning",
+      "message": "Route /instructor/courses/{id} contains path parameters id but no @pathParams type is defined.",
+      "filePath": "app\\api\\instructor\\courses\\[id]\\route.ts",
+      "routePath": "/instructor/courses/{id}"
+    },
+    {
+      "code": "missing-path-params-type",
+      "severity": "warning",
+      "message": "Route /instructor/courses/{id} contains path parameters id but no @pathParams type is defined.",
+      "filePath": "app\\api\\instructor\\courses\\[id]\\route.ts",
+      "routePath": "/instructor/courses/{id}"
+    },
+    {
       "code": "response-inference-unresolved",
       "severity": "warning",
       "message": "Could not fully infer a response schema from a return statement. Add an explicit @response tag to make the output deterministic.",
@@ -179,31 +214,31 @@
     }
   ],
   "performance": {
-    "prepareTemplateMs": 1.1851999999998952,
-    "loadCustomFragmentsMs": 0.8101999999998952,
-    "prepareDocumentMs": 1.9953999999997905,
-    "scanRouteFilesMs": 10.308500000000095,
-    "deriveRoutePathMs": 1.0794999999980064,
-    "filterRouteCandidatesMs": 0.09910000000490982,
-    "sourcePrecheckMs": 9.128999999998541,
-    "readRouteFilesMs": 8.3062999999961,
-    "parseRouteFilesMs": 91.62870000000567,
-    "analyzeRouteFilesMs": 119.2835000000041,
-    "typescriptResponseInferenceMs": 9413.534700000002,
-    "processRouteFilesMs": 9625.885500000002,
-    "registerRouteMs": 416.77660000000105,
+    "prepareTemplateMs": 1.9889999999998054,
+    "loadCustomFragmentsMs": 0.7062000000000808,
+    "prepareDocumentMs": 2.695199999999886,
+    "scanRouteFilesMs": 8.907699999999977,
+    "deriveRoutePathMs": 1.3584999999850425,
+    "filterRouteCandidatesMs": 0.1096000000065942,
+    "sourcePrecheckMs": 12.577799999984336,
+    "readRouteFilesMs": 11.622400000008156,
+    "parseRouteFilesMs": 93.43530000000328,
+    "analyzeRouteFilesMs": 133.66859999999974,
+    "typescriptResponseInferenceMs": 16152.004399999993,
+    "processRouteFilesMs": 16380.6712,
+    "registerRouteMs": 421.201700000016,
     "getSchemaContentMs": 0,
-    "createRequestParamsMs": 0.21459999999933643,
+    "createRequestParamsMs": 0.31190000000424334,
     "createRequestBodyMs": 0,
-    "processResponsesMs": 412.18530000001374,
+    "processResponsesMs": 414.2519999999822,
     "createResponseSchemaMs": 0,
-    "buildOperationsMs": 416.9471000000067,
-    "sortAndMergePathsMs": 2.773699999999735,
-    "buildPathsMs": 2.773699999999735,
-    "defaultComponentsAndErrorsMs": 0.33179999999993015,
-    "mergeSchemasMs": 2.0943000000006577,
-    "finalizeDocumentMs": 30.268800000001647,
-    "totalMs": 10102.2123,
-    "scanRoutesMs": 10053.14110000001
+    "buildOperationsMs": 421.4301999999989,
+    "sortAndMergePathsMs": 2.718700000001263,
+    "buildPathsMs": 2.718700000001263,
+    "defaultComponentsAndErrorsMs": 0.33870000000024447,
+    "mergeSchemasMs": 3.528200000000652,
+    "finalizeDocumentMs": 61.80239999999685,
+    "totalMs": 16897.3317,
+    "scanRoutesMs": 16811.0091
   }
 }

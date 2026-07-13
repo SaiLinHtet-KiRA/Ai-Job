@@ -196,4 +196,9 @@ export const profileUpdateSchema = z.object({
   target_roles: z.array(z.string()).optional(),
   preferred_locations: z.array(z.string()).optional(),
   remote_ok: z.boolean().optional(),
+  company_name: z.string().optional().nullable(),
+  logo_url: z.string().optional().nullable(),
+  industry: z.string().optional().nullable(),
+  company_size: z.string().optional().nullable(),
+  founded_year: z.string().optional().nullable(),
 });

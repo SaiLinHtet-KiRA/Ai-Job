@@ -27,6 +27,7 @@ interface User {
   created_at: string;
   last_sign_in: string | null;
   banned: boolean;
+  role: string;
   profile: UserProfile | null;
 }
 
@@ -36,11 +37,19 @@ const thClass =
   "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400";
 const tdClass = "px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300";
 
+const TABS = [
+  { key: "", label: "All" },
+  { key: "user", label: "Users" },
+  { key: "employee", label: "Employers" },
+  { key: "instructor", label: "Instructors" },
+] as const;
+
 export default function UsersPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const statusFromUrl = searchParams.get("status") ?? "all";
   const emailFromUrl = searchParams.get("email") ?? "";
+  const roleFromUrl = searchParams.get("role") ?? "";
 
   const [users, setUsers] = useState<User[]>([]);
   const [page, setPage] = useState(1);
@@ -48,16 +57,28 @@ export default function UsersPage() {
   const [activeCount, setActiveCount] = useState(0);
   const [bannedCount, setBannedCount] = useState(0);
   const [statsTotal, setStatsTotal] = useState(0);
+  const [employeeCount, setEmployeeCount] = useState(0);
+  const [instructorCount, setInstructorCount] = useState(0);
+  const [userCount, setUserCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(emailFromUrl);
   const [statusFilter, setStatusFilter] = useState(statusFromUrl);
+  const [roleFilter, setRoleFilter] = useState(roleFromUrl);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [confirmBan, setConfirmBan] = useState<{ userId: string; ban: boolean } | null>(null);
 
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createEmail, setCreateEmail] = useState("");
+  const [createPassword, setCreatePassword] = useState("");
+  const [createRole, setCreateRole] = useState(roleFromUrl);
+  const [createError, setCreateError] = useState("");
+  const [createLoading, setCreateLoading] = useState(false);
+  const [createSuccess, setCreateSuccess] = useState(false);
+
   const abortRef = useRef<AbortController | null>(null);
 
-  const loadUsers = useCallback(async (p: number, status: string, email?: string) => {
+  const loadUsers = useCallback(async (p: number, status: string, role: string, email?: string) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -66,6 +87,9 @@ export default function UsersPage() {
       const url = new URL("/api/admin/users", window.location.origin);
       url.searchParams.set("page", String(p));
       url.searchParams.set("pageSize", String(PAGE_SIZE));
+      if (role) {
+        url.searchParams.set("role", role);
+      }
       if (status !== "all") {
         url.searchParams.set("status", status);
       }
@@ -94,6 +118,9 @@ export default function UsersPage() {
           setStatsTotal(d.total);
           setActiveCount(d.activeCount ?? 0);
           setBannedCount(d.bannedCount ?? 0);
+          setEmployeeCount(d.employeeCount ?? 0);
+          setInstructorCount(d.instructorCount ?? 0);
+          setUserCount(d.userCount ?? 0);
         }
       })
       .catch(() => {});
@@ -102,14 +129,27 @@ export default function UsersPage() {
   useEffect(() => {
     setStatusFilter(statusFromUrl);
     setSearch(emailFromUrl);
+    setRoleFilter(roleFromUrl);
     setPage(1);
-    loadUsers(1, statusFromUrl, emailFromUrl || undefined);
-  }, [statusFromUrl, emailFromUrl, loadUsers]);
+    setCreateRole(roleFromUrl);
+    loadUsers(1, statusFromUrl, roleFromUrl, emailFromUrl || undefined);
+  }, [statusFromUrl, emailFromUrl, roleFromUrl, loadUsers]);
 
+  const handleTabChange = (role: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (role) {
+      params.set("role", role);
+    } else {
+      params.delete("role");
+    }
+    params.delete("status");
+    params.delete("email");
+    router.replace(`/admin/users?${params.toString()}`, { scroll: false });
+  };
 
   const handlePageChange = (p: number) => {
     if (p < 1 || p > totalPages) return;
-    loadUsers(p, statusFilter, search || undefined);
+    loadUsers(p, statusFilter, roleFilter, search || undefined);
   };
 
   const handleBan = async (userId: string, ban: boolean) => {
@@ -137,10 +177,41 @@ export default function UsersPage() {
     }
   };
 
+  const handleCreateUser = async () => {
+    setCreateError("");
+    setCreateLoading(true);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: createEmail, password: createPassword, role: createRole }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setCreateSuccess(true);
+        setTimeout(() => {
+          setShowCreateModal(false);
+          setCreateEmail("");
+          setCreatePassword("");
+          setCreateRole(roleFilter);
+          setCreateSuccess(false);
+          loadUsers(1, statusFilter, roleFilter, search || undefined);
+        }, 1500);
+      } else {
+        setCreateError(data.error ?? "Failed to create user");
+      }
+    } catch {
+      setCreateError("Network error");
+    } finally {
+      setCreateLoading(false);
+    }
+  };
+
   const exportCSV = () => {
     const headers = [
       "ID",
       "Email",
+      "Role",
       "Verified",
       "Status",
       "Created",
@@ -151,6 +222,7 @@ export default function UsersPage() {
     const rows = users.map((u) => [
       u.id,
       u.email,
+      u.role ?? "user",
       u.email_verified,
       u.banned ? "banned" : "active",
       u.created_at,
@@ -163,9 +235,27 @@ export default function UsersPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `users-${new Date().toISOString().split("T")[0]}.csv`;
+    a.download = `users-${roleFilter}-${new Date().toISOString().split("T")[0]}.csv`;
     a.click();
   };
+
+  const tabColor =
+    roleFilter === "" ? "border-primary text-primary"
+    : roleFilter === "instructor" ? "border-purple-500 text-purple-600"
+    : roleFilter === "user" ? "border-zinc-500 text-zinc-600"
+    : "border-blue-500 text-blue-600";
+
+  const tabBgHover =
+    roleFilter === "" ? "hover:text-primary"
+    : roleFilter === "instructor" ? "hover:text-purple-500"
+    : roleFilter === "user" ? "hover:text-zinc-500"
+    : "hover:text-blue-500";
+
+  const statColors =
+    roleFilter === "" ? { total: "text-primary", active: "text-emerald-600", banned: "text-rose-600" }
+    : roleFilter === "instructor" ? { total: "text-purple-600", active: "text-emerald-600", banned: "text-rose-600" }
+    : roleFilter === "user" ? { total: "text-zinc-600", active: "text-emerald-600", banned: "text-rose-600" }
+    : { total: "text-blue-600", active: "text-emerald-600", banned: "text-rose-600" };
 
   return (
     <div>
@@ -175,22 +265,62 @@ export default function UsersPage() {
             Users
           </h1>
         </div>
-        <button
-          onClick={exportCSV}
-          className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition-all hover:border-primary/30 hover:bg-primary/10 hover:text-primary-dark dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-        >
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => { setShowCreateModal(true); setCreateRole(roleFilter || "user"); }}
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-primary-dark"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Create {roleFilter === "" ? "User" : roleFilter === "instructor" ? "Instructor" : roleFilter === "user" ? "User" : "Employer"}
+          </button>
+          <button
+            onClick={exportCSV}
+            className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition-all hover:border-primary/30 hover:bg-primary/10 hover:text-primary-dark dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+          >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
           </svg>
           Export CSV
         </button>
+        </div>
+      </div>
+
+      <div className="mt-6 border-b border-zinc-200 dark:border-zinc-700">
+        <nav className="-mb-px flex gap-6">
+          {TABS.map((tab) => {
+            const isActive = roleFilter === tab.key;
+            const count = tab.key === "" ? statsTotal : tab.key === "user" ? userCount : tab.key === "employee" ? employeeCount : instructorCount;
+            return (
+              <button
+                key={tab.key}
+                onClick={() => handleTabChange(tab.key)}
+                className={`relative flex items-center gap-2 border-b-2 px-1 pb-3 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? tabColor
+                    : `border-transparent text-zinc-500 ${tabBgHover}`
+                }`}
+              >
+                {tab.label}
+                <span className={`ml-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
+                  isActive
+                    ? tab.key === "" ? "bg-primary/10" : tab.key === "instructor" ? "bg-purple-500/10" : tab.key === "user" ? "bg-zinc-500/10" : "bg-blue-500/10"
+                    : "bg-zinc-100 dark:bg-zinc-800"
+                }`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {[
-          { label: "Total", value: statsTotal, color: "text-zinc-600" },
-          { label: "Active", value: activeCount, color: "text-emerald-600" },
-          { label: "Banned", value: bannedCount, color: "text-rose-600" },
+          { label: "Total", value: statsTotal, color: statColors.total },
+          { label: "Active", value: activeCount, color: statColors.active },
+          { label: "Banned", value: bannedCount, color: statColors.banned },
         ].map((stat) => (
           <div
             key={stat.label}
@@ -229,7 +359,6 @@ export default function UsersPage() {
               <tr>
                 <th className={thClass}>User</th>
                 <th className={thClass}>Status</th>
-                <th className={thClass}>Profile</th>
                 <th className={thClass}>Activity</th>
                 <th className={thClass}>Actions</th>
               </tr>
@@ -237,8 +366,8 @@ export default function UsersPage() {
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
               {users.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-sm text-zinc-400">
-                    No users found
+                  <td colSpan={4} className="px-4 py-12 text-center text-sm text-zinc-400">
+                    No {roleFilter === "" ? "users" : roleFilter === "instructor" ? "instructors" : roleFilter === "user" ? "users" : "employers"} found
                   </td>
                 </tr>
               ) : (
@@ -254,6 +383,15 @@ export default function UsersPage() {
                               Unverified
                             </span>
                           )}
+                          <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                            user.role === "instructor"
+                              ? "bg-purple-500/10 text-purple-600"
+                              : user.role === "employee"
+                                ? "bg-blue-500/10 text-blue-600"
+                                : "bg-zinc-500/10 text-zinc-500"
+                          }`}>
+                            {user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : "User"}
+                          </span>
                         </div>
                       </div>
                     </td>
@@ -269,37 +407,6 @@ export default function UsersPage() {
                       >
                         {user.banned ? "Banned" : user.last_sign_in ? "Active" : "Inactive"}
                       </span>
-                    </td>
-                    <td className={tdClass}>
-                      {user.profile ? (
-                        <div className="space-y-1">
-                          <p className="text-xs">
-                            <span className="text-zinc-400">Level:</span>{" "}
-                            <span className="font-medium capitalize">{user.profile.experience_level}</span>
-                          </p>
-                          <p className="text-xs">
-                            <span className="text-zinc-400">Role:</span>{" "}
-                            <span className="font-medium">{user.profile.target_roles?.[0] ?? "-"}</span>
-                          </p>
-                          <div className="flex flex-wrap gap-1">
-                            {(user.profile.suitable_title ?? []).slice(0, 3).map((s) => (
-                              <span
-                                key={s}
-                                className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
-                              >
-                                {s}
-                              </span>
-                            ))}
-                            {(user.profile.suitable_title?.length ?? 0) > 3 && (
-                              <span className="text-xs text-zinc-400">
-                                +{user.profile.suitable_title.length - 3}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-zinc-400">No profile</span>
-                      )}
                     </td>
                     <td className={`${tdClass} text-xs`}>
                       <div className="space-y-1 text-zinc-500 dark:text-zinc-400">
@@ -353,6 +460,85 @@ export default function UsersPage() {
           showInfo
         />
       </div>
+
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Create {createRole === "instructor" ? "Instructor" : createRole === "user" ? "User" : "Employer"}</h3>
+              <button
+                onClick={() => { setShowCreateModal(false); setCreateError(""); setCreateSuccess(false); }}
+                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {createSuccess ? (
+              <div className="mt-4 rounded-xl bg-emerald-50 p-4 text-center dark:bg-emerald-900/20">
+                <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">User created successfully!</p>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-4">
+                {createError && (
+                  <div className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-900/20">
+                    {createError}
+                  </div>
+                )}
+                <div>
+                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">Email</label>
+                  <input
+                    type="email"
+                    value={createEmail}
+                    onChange={(e) => setCreateEmail(e.target.value)}
+                    placeholder="user@example.com"
+                    className="mt-1 h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">Password</label>
+                  <input
+                    type="password"
+                    value={createPassword}
+                    onChange={(e) => setCreatePassword(e.target.value)}
+                    placeholder="Min. 6 characters"
+                    className="mt-1 h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">Role</label>
+                  <select
+                    value={createRole}
+                    onChange={(e) => setCreateRole(e.target.value)}
+                    className="mt-1 h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+                  >
+                    <option value="employee">Employer</option>
+                    <option value="instructor">Instructor</option>
+                    <option value="user">User</option>
+                  </select>
+                </div>
+                <div className="flex gap-3 pt-2">
+                  <button
+                    onClick={() => { setShowCreateModal(false); setCreateError(""); }}
+                    className="flex-1 rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleCreateUser}
+                    disabled={createLoading || !createEmail || !createPassword}
+                    className="flex-1 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 hover:bg-primary-dark"
+                  >
+                    {createLoading ? "Creating..." : "Create User"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {confirmBan && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -426,6 +612,10 @@ export default function UsersPage() {
                     >
                       {selectedUser.banned ? "Banned" : "Active"}
                     </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-500">Role:</span>
+                    <span className="font-medium capitalize">{selectedUser.role || "User"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-zinc-500">Verified:</span>

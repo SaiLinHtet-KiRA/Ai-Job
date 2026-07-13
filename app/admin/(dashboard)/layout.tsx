@@ -40,8 +40,9 @@ const navItems: NavItem[] = [
       </svg>
     ),
     children: [
-      { href: "/admin/users?status=active", label: "Active", key: "active" },
-      { href: "/admin/users?status=banned", label: "Banned", key: "banned" },
+      { href: "/admin/users?role=user", label: "Users", key: "user" },
+      { href: "/admin/users?role=employee", label: "Employers", key: "employee" },
+      { href: "/admin/users?role=instructor", label: "Instructors", key: "instructor" },
     ],
   },
   {
@@ -197,6 +198,7 @@ export default function AdminLayout({
           }
 
           const currentStatus = searchParams.get("status") ?? "all";
+          const currentRole = searchParams.get("role") ?? "";
 
           return (
             <div
@@ -231,7 +233,7 @@ export default function AdminLayout({
                       href={child.href}
                       onClick={() => setSidebarOpenPathname(null)}
                       className={`block rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-                        isActive && currentStatus === child.key
+                        isActive && (currentStatus === child.key || currentRole === child.key)
                           ? "bg-primary/10 text-primary dark:bg-primary/20"
                           : "text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                       }`}

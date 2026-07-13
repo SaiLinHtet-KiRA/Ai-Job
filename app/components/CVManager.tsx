@@ -1,12 +1,15 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useSession } from "next-auth/react";
 import CVUploader from "./CVUploader";
 import CVCard from "./CVCard";
 import CVScoreCard from "./CVScoreCard";
 import type { CV, CVScore } from "./types-cv";
 
 export default function CVManager({ onCvUploaded }: { onCvUploaded?: () => void }) {
+  const { data: session } = useSession();
+  const isEmployerOrInstructor = session?.user?.role === "employee" || session?.user?.role === "instructor";
   const [cv, setCv] = useState<CV | null>(null);
   const [score, setScore] = useState<CVScore | null>(null);
   const [loading, setLoading] = useState(true);
@@ -144,7 +147,7 @@ export default function CVManager({ onCvUploaded }: { onCvUploaded?: () => void 
         </div>
       )}
 
-      {score && <CVScoreCard score={score} />}
+      {!isEmployerOrInstructor && score && <CVScoreCard score={score} />}
 
       {cv ? (
         <CVCard

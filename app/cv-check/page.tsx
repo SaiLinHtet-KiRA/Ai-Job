@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import CVCheckHero from "./_components/CVCheckHero";
@@ -14,9 +14,17 @@ import CVCheckFAQ from "./_components/CVCheckFAQ";
 import { ScoreResult } from "./_components/types";
 
 export default function Home() {
-  const { status } = useSession();
+  const { data: session, status } = useSession();
   const isAuthenticated = status === "authenticated";
   const router = useRouter();
+
+  useEffect(() => {
+    if (session?.user?.role === "employee") {
+      router.replace("/dashboard/employer");
+    } else if (session?.user?.role === "instructor") {
+      router.replace("/dashboard/instructor");
+    }
+  }, [session, router]);
 
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);

@@ -43,6 +43,7 @@ export interface UserProfile {
   id: number;
   user_id: string;
   email: string;
+  role: string;
   status: string;
   full_name: string | null;
   headline: string | null;
@@ -67,6 +68,11 @@ export interface UserProfile {
   last_scored_at: string | null;
   created_at: string;
   updated_at: string;
+  company_name: string | null;
+  logo_url: string | null;
+  industry: string | null;
+  company_size: string | null;
+  founded_year: string | null;
 }
 
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
@@ -97,6 +103,7 @@ export async function ensureUserProfile(
   await supabase.from("user_profiles").insert({
     user_id: userId,
     email,
+    role: "user",
     status: "active",
     suitable_title: [],
     target_roles: [],

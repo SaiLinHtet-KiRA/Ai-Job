@@ -1,6 +1,6 @@
 # ai-job
 
-AI-powered job matching platform — one form, hundreds of applications, personalized study roadmap.
+AI-powered job matching platform — one form, hundreds of applications, personalized study roadmap. Three user roles: job seekers, employers, and instructors.
 
 CV scoring — free, no signup, instant ATS feedback powered by Gemini 2.5 Flash.
 
@@ -28,7 +28,11 @@ CV scoring — free, no signup, instant ATS feedback powered by Gemini 2.5 Flash
 - **Bulk apply** — Select matching jobs, enter job type and expected salary, then send your CV to multiple employers at once
 - **Email notifications** — Welcome emails, verification codes, score results, application confirmations. All emails logged to `email_logs` table
 - **Study roadmap** — Personalized learning path with curated courses and time estimates
-- **Shared navigation** — TopNav with active page highlighting, auth-aware links, and notification center across all user pages
+- **Role-based dashboards** — Three role-specific dashboards: job seeker (CV matching + bulk apply), employer (jobs + applications management), instructor (course management)
+- **Role-based profiles** — Each role has a tailored profile editor with relevant fields (CV/skills for job seekers, company details for employers, bio/expertise for instructors)
+- **Employer tools** — Post/edit/delete job listings, review applications, update application status (pending/reviewed/accepted/rejected)
+- **Instructor tools** — Add/edit/delete courses with platform, level, and duration metadata
+- **Shared navigation** — TopNav with active page highlighting, auth-aware links, role-filtered CV Score visibility, and notification center across all user pages
 - **Notification bell** — Real-time notification center for job matches, application status, and system updates
 - **Admin audit log** — All admin actions (user bans, job CRUD, data operations) tracked in `audit_logs`
 - **Admin actions** — Manual triggers: ingest jobs, run matching, send digests, re-score CVs, cleanup old data, export database
@@ -80,7 +84,7 @@ npm run dev         # http://localhost:3000
 
 ## API
 
-25+ endpoints. All inputs validated with shared Zod schemas (`lib/validations.ts`).
+30+ endpoints. All inputs validated with shared Zod schemas (`lib/validations.ts`).
 
 ### Public
 
@@ -101,6 +105,24 @@ npm run dev         # http://localhost:3000
 | `GET` `POST` | `/api/profile` | Get / update user profile | — |
 | `POST` | `/api/apply/bulk` | Bulk apply to selected jobs | — |
 | `GET` `PATCH` | `/api/notifications` | List / mark read user notifications | — |
+| `GET` | `/api/courses?role=` | List courses by role | — |
+
+### Employer (role: employee)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` `POST` | `/api/employer/jobs` | List / create job listings |
+| `PATCH` `DELETE` | `/api/employer/jobs/[id]` | Update / delete job (ownership check) |
+| `GET` | `/api/employer/applications` | List applications for employer's jobs |
+| `PATCH` | `/api/employer/applications/[id]` | Update application status (ownership check) |
+
+### Instructor (role: instructor)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` `POST` | `/api/instructor/courses` | List / create courses |
+| `PATCH` `DELETE` | `/api/instructor/courses/[id]` | Update / delete course (ownership check) |
+| `GET` | `/api/instructor/stats` | Instructor stats (courses, employees, applications) |
 
 ### Admin (requires `admin_session` cookie)
 
@@ -153,7 +175,7 @@ npm run openapi:generate    # regenerate manually
 
 ## Testing
 
-### Unit (Vitest) — 17 test files, 236 tests
+### Unit (Vitest) — 17 test files, 257 tests
 
 ```
 lib/__tests__/validations.test.ts   — 85+ tests for all Zod schemas
@@ -198,10 +220,17 @@ push / PR → lint → test → e2e → deploy (main only, Vercel)
 ├── app/
 │   ├── (app)/                    # user-facing pages (shared TopNav layout)
 │   │   ├── layout.tsx             #   TopNav + consistent chrome
-│   │   ├── dashboard/            #   user dashboard (matches + bulk apply)
+│   │   ├── dashboard/            #   role-based dashboard router
+│   │   │   ├── page.tsx           #   redirects to role-specific dashboard
+│   │   │   ├── employer/         #   employer dashboard (jobs + applications + stats)
+│   │   │   │   └── _components/  #   JobFormModal
+│   │   │   ├── instructor/       #   instructor dashboard (courses + stats)
+│   │   │   │   └── _components/  #   CourseFormModal
+│   │   │   └── _components/      #   shared: MatchCard, BulkActionBar, ReviewModal
 │   │   ├── jobs/                 #   browse / search job listings
 │   │   ├── applications/         #   track sent applications
-│   │   ├── profile/              #   user profile + CV management
+│   │   ├── profile/              #   role-based profile editors
+│   │   │   └── _components/      #   ProfileEditor, EmployerProfileEditor, InstructorProfileEditor
 │   │   └── roadmap/              #   skill/learning roadmap
 │   ├── (auth)/                   # auth pages (no TopNav)
 │   ├── (marketing)/              # landing page (custom TopNav)
@@ -223,14 +252,18 @@ push / PR → lint → test → e2e → deploy (main only, Vercel)
 │   │   │   ├── users/          #   user management + ban/unban
 │   │   │   ├── login/          #   auth
 │   │   │   └── logout/         #   session clear
-│   │   │   ├── courses/        #   CRUD + bulk import
-│   │   │   │   ├── [id]/        #   GET/PATCH/DELETE
-│   │   │   │   └── bulk/        #   POST bulk import
 │   │   │   ├── job-applications/#  jobs with applications viewer
 │   │   │   └── users/
 │   │   │       └── stats/       #   user counts (total/active/banned)
 │   │   ├── apply/              # job application (form + bulk)
+│   │   ├── courses/            # course listing by role
 │   │   ├── cv/                 # CV upload + delete (authenticated)
+│   │   ├── employer/           # employer APIs
+│   │   │   ├── jobs/           #   [id] CRUD (ownership check)
+│   │   │   └── applications/   #   [id] list + status update
+│   │   ├── instructor/         # instructor APIs
+│   │   │   ├── courses/        #   [id] CRUD (ownership check)
+│   │   │   └── stats/          #   instructor stats
 │   │   ├── jobs/               # job search
 │   │   ├── leads/              # email lead capture (public)
 │   │   ├── notifications/      # user notifications CRUD

@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS job_listings (
   apply_email TEXT,
   applications JSONB NOT NULL DEFAULT '[]',
   source TEXT NOT NULL DEFAULT 'mock',
+  employer_id UUID,
   expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -59,6 +60,10 @@ CREATE INDEX IF NOT EXISTS idx_job_listings_skills ON job_listings USING GIN (sk
 
 -- Migration: add applications tracking column
 ALTER TABLE job_listings ADD COLUMN IF NOT EXISTS applications JSONB NOT NULL DEFAULT '[]';
+
+-- Migration: track which employer created the job
+ALTER TABLE job_listings ADD COLUMN IF NOT EXISTS employer_id UUID;
+CREATE INDEX IF NOT EXISTS idx_job_listings_employer ON job_listings (employer_id);
 
 -- ── admins ─────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS admins (
@@ -266,6 +271,20 @@ ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS phone TEXT;
 ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS work_experience JSONB NOT NULL DEFAULT '[]';
 ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS education JSONB NOT NULL DEFAULT '[]';
 ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS certifications JSONB NOT NULL DEFAULT '[]';
+
+-- add role column for role-based dashboards
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user';
+DO $$ BEGIN
+  ALTER TABLE user_profiles ADD CONSTRAINT chk_user_profile_role CHECK (role IN ('user', 'employee', 'instructor'));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+-- employer-specific profile fields (migration)
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS company_name TEXT;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS logo_url TEXT;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS industry TEXT;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS company_size TEXT;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS founded_year TEXT;
 
 -- ── applications_sent (audit log) ─────────────────────────
 CREATE TABLE IF NOT EXISTS applications_sent (

@@ -35,6 +35,7 @@ export interface ProfileData {
   id: number;
   user_id: string;
   email: string;
+  role: string;
   status: string;
   full_name: string | null;
   headline: string | null;
@@ -59,6 +60,11 @@ export interface ProfileData {
   last_scored_at: string | null;
   created_at: string;
   updated_at: string;
+  company_name: string | null;
+  logo_url: string | null;
+  industry: string | null;
+  company_size: string | null;
+  founded_year: string | null;
 }
 
 export const PROFICIENCY_LABELS: Record<Language["proficiency"], string> = {
